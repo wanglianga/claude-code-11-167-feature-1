@@ -109,6 +109,7 @@ export default function Editor() {
         <div className="page-actions">
           <Button variant="secondary" onClick={openDiff}>📊 差异与受影响引用</Button>
           <Button variant="secondary" onClick={() => nav(`/contract/${cid}/review`)}>⚖️ 内部审核（法务/批准）</Button>
+          <Button variant="secondary" onClick={() => nav(`/contract/${cid}/deviation`)}>🛡️ 偏离管控（立场/三岗批准/外发门禁）</Button>
           <Button variant="secondary" onClick={() => nav(`/contract/${cid}/inbox`)}>📥 回稿收件</Button>
           <Button variant="secondary" onClick={() => nav(`/contract/${cid}/final`)}>📜 定稿预览</Button>
           {canEdit && detail.contract.status !== 'terminated' && detail.contract.status !== 'finalized' && (
@@ -662,12 +663,27 @@ function SendModal({ open, onClose, cid, revision, inboxBaselineOk, canSend, onD
           <div className="field mt-12"><span className="field-label">随包说明（可选，会出现在包 note 中）</span>
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="例如：本轮仅调整逾期期限，请同时核对交付日定义" /></div>
           <div className="field-hint">
-            发送闸门：① 完整性校验无悬空引用/缺失变量；② 存在与当前工作代次+内容哈希匹配的业务批准；③ 携带 base_revision={revision} 乐观锁，
-            若另一会话已同时出具正式版将返回 409，需刷新后重试。
+            发送闸门：① 完整性校验无悬空引用/缺失变量；② 存在与当前工作代次+内容哈希匹配的业务批准；
+            ③ <b>偏离管控门禁</b>：三风险事实可核且每项超立场承诺都有匹配依赖指纹、未撤销、上限覆盖的分岗批准；
+            ④ 携带 base_revision={revision} 乐观锁，若另一会话已同时出具正式版将返回 409，需刷新后重试。
           </div>
           {error && <ErrorBox error={error} onRetry={send} />}
           {error?.code === 'APPROVAL_REQUIRED' && (
             <Button variant="secondary" size="sm" className="mt-8" onClick={() => nav(`/contract/${cid}/review`)}>前往内部审核完成法务与批准 →</Button>
+          )}
+          {error?.code === 'DEVIATION_GATE_BLOCKED' && (
+            <div className="deviation-error-panel mt-8">
+              <div className="deviation-error-title">🛡️ 偏离管控门禁未通过（服务端拦截，前端状态无法绕过）</div>
+              <ul className="problem-list">
+                {(error.details?.blockers || []).map((b: any, i: number) => (
+                  <li key={i}><b>[{b.code} · {b.risk_key}]</b> {b.message}</li>
+                ))}
+              </ul>
+              <div className="flex gap-8 wrap mt-8">
+                <Button variant="primary" size="sm" onClick={() => nav(`/contract/${cid}/deviation`)}>前往偏离管控：核对事实 / 申请 / 分岗批准 →</Button>
+                <Button variant="secondary" size="sm" onClick={() => { onClose(); window.location.reload() }}>刷新当前稿</Button>
+              </div>
+            </div>
           )}
           {error?.code === 'WORK_REVISION_CONFLICT' && (
             <Button variant="secondary" size="sm" className="mt-8" onClick={() => { onClose(); window.location.reload() }}>刷新页面获取最新代次</Button>

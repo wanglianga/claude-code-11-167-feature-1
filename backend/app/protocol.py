@@ -800,6 +800,25 @@ def story_doc() -> dict[str, Any]:
                     "预付款于合同生效且承包人提交等额保函后十个工作日内支付；进度款按月计量支付已完工程量的百分之八十。",
         },
         {
+            "id": "cl_advance",
+            "title": "预付款比例（公司立场锚点）",
+            "text": "2.2 预付款比例为 ⟦v:advance_ratio⟧，与 ⟦v:advance_amount⟧/⟦v:contract_amount⟧ 金额口径一致；"
+                    "预付款比例的任何偏离须按公司偏离管控制度取得财务总监岗适用范围批准。",
+        },
+        {
+            "id": "cl_liability_def",
+            "title": "责任上限定义与排除项",
+            "text": "2.3 本合同所称赔偿责任上限，指承包人因违约应向发包人承担的直接损失累计赔偿最高限额；"
+                    "但因故意或重大过失、人身伤害、保密义务违反产生的赔偿不受该上限限制（排除项）。"
+                    "责任定义、排除项或其引用发生变化时，既有责任范围批准必须重新核对依赖。",
+        },
+        {
+            "id": "cl_liability",
+            "title": "赔偿责任上限",
+            "text": "2.4 除 ⟦r:cl_liability_def⟧ 约定的排除情形外，承包人累计赔偿责任上限为 ⟦v:liability_cap⟧，"
+                    "并以 ⟦v:contract_amount⟧ 为基数核对倍数；超过合同总价一倍的，须取得法务总监岗偏离批准。",
+        },
+        {
             "id": "cl_construct",
             "title": "施工组织与质量标准",
             "text": "3.1 承包人应按经审查合格的施工图、国家现行施工质量验收规范及发包人批准的施工组织设计组织施工，"
@@ -810,6 +829,12 @@ def story_doc() -> dict[str, Any]:
             "title": "安全文明施工",
             "text": "4.1 承包人对施工现场安全生产负总责，应落实扬尘治理、噪声控制、临边防护与动火审批制度，"
                     "发生安全事故应立即报告并采取应急措施；安全文明施工费专款专用，不得挪作他用。",
+        },
+        {
+            "id": "cl_warranty",
+            "title": "质量保修期限",
+            "text": "4.2 工程保修期为 ⟦v:warranty_months⟧，自竣工验收合格并签署移交文件之日起算；"
+                    "保修期长于公司立场十二个月的，须取得质量/工程总监岗偏离批准，且该批准仅覆盖保修议题。",
         },
         {
             "id": "cl_breach",
@@ -840,6 +865,12 @@ def story_doc() -> dict[str, Any]:
          "source_clause_id": "cl_price"},
         {"key": "advance_amount", "label": "预付款金额", "kind": "amount", "value": "1280000", "unit": "元",
          "source_clause_id": "cl_price"},
+        {"key": "advance_ratio", "label": "预付款比例", "kind": "ratio", "value": "0.10", "unit": "（合同总价比例）",
+         "source_clause_id": "cl_advance"},
+        {"key": "liability_cap", "label": "赔偿责任上限金额", "kind": "amount", "value": "12800000", "unit": "元",
+         "source_clause_id": "cl_liability"},
+        {"key": "warranty_months", "label": "质量保修期", "kind": "term", "value": "12", "unit": "个月",
+         "source_clause_id": "cl_warranty"},
         {"key": "delivery_date", "label": "计划交付日", "kind": "date", "value": "2027-06-30", "unit": "",
          "source_clause_id": "cl_def"},
         {"key": "breach_term", "label": "逾期解约宽限期限", "kind": "term", "value": "15", "unit": "日",

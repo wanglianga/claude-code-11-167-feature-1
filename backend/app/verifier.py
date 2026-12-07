@@ -16,6 +16,7 @@ from typing import Any
 from . import protocol as P
 from . import services as S
 from .db import connect, now_iso
+from .deviation_scenarios import scenario_deviation_governance
 
 
 class Check:
@@ -323,7 +324,17 @@ def scenario_insert_old_position(a: dict[str, dict], c: Check) -> dict[str, Any]
     ]
     for clid_Cl, title, text in base_clauses:
         S.add_clause(a["officer"], cid, {"id": clid_Cl, "title": title, "text": text})
-    # 批准流程必须针对当前代次（6 次新增后 rev=7）
+    # 偏离管控门禁对所有正式外发生效：补齐三风险的已确认变量（均恰在公司立场边界内）
+    for key, label, kind, value, unit in (
+        ("contract_amount", "合同总价", "amount", "1000000", "元"),
+        ("advance_amount", "预付款金额", "amount", "300000", "元"),
+        ("advance_ratio", "预付款比例", "ratio", "0.30", "（合同总价比例）"),
+        ("liability_cap", "责任上限金额", "amount", "1000000", "元"),
+        ("warranty_months", "保修期限", "term", "12", "个月"),
+    ):
+        S.upsert_variable(a["officer"], cid, {"key": key, "label": label, "kind": kind,
+                                              "value": value, "unit": unit})
+    # 批准流程必须针对当前代次（6 次新增条款 + 5 次变量后 rev=12）
     sub = S.submit_review(a["officer"], cid)
     S.legal_decide(a["legal"], sub["review_id"], {"decision": "clear"})
     S.approve_review(a["approver"], sub["review_id"], {"decision": "approved"})
@@ -662,6 +673,7 @@ SCENARIOS = [
     ("leak_check", "演示5 内部备注泄露尝试与越权拦截", scenario_leak),
     ("accept_then_change", "演示6 同稿接受/再改重置/还原/再定稿", scenario_accept_change),
     ("withdraw_exit", "补充 撤回保留历史 与 退出冻结", scenario_withdraw_exit),
+    ("deviation_governance", "本题 偏离条款·公司立场·三风险分岗批准·依赖绑定外发门禁", scenario_deviation_governance),
 ]
 
 

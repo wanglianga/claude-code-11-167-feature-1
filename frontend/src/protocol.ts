@@ -138,6 +138,35 @@ export const ROLE_LABEL: Record<string, string> = {
   legal: '法务',
   approver: '业务批准人',
   counterparty: '对方模拟账号',
+  admin: '制度管理员',
+  finance_head: '财务总监岗',
+  finance_deputy: '财务副总监（代理）',
+  liability_head: '法务总监岗',
+  quality_head: '质量/工程总监岗',
+}
+
+export const DEVIATION_RISK_LABEL: Record<string, string> = {
+  advance_ratio: '预付款比例',
+  liability_multiple: '责任上限倍数',
+  warranty_months: '保修期限',
+}
+
+export const RISK_STATUS_LABEL: Record<string, string> = {
+  compliant: '符合立场',
+  exceed: '超过立场·需例外',
+  conflict: '正文/变量冲突',
+  unverifiable_currency: '币种不可换算',
+  pending_supplement: '待补事实',
+  missing: '事实缺失',
+}
+
+export const RISK_STATUS_TONE: Record<string, any> = {
+  compliant: 'green',
+  exceed: 'red',
+  conflict: 'red',
+  unverifiable_currency: 'amber',
+  pending_supplement: 'amber',
+  missing: 'gray',
 }
 
 export const RISK_LABEL: Record<string, string> = { high: '高风险', medium: '中风险', low: '低风险' }

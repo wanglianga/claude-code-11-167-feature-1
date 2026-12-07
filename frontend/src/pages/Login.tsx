@@ -6,9 +6,15 @@ import { Button } from '../components/ui'
 import type { Account } from '../types'
 
 const DEMO_ACCOUNTS: { username: string; password: string; name: string; role: string; org: string; color: string }[] = [
-  { username: 'officer', password: 'demo1234', name: '王立业 · 采购经办', role: '起草/发起', org: '华晟建设 · 采购部', color: '#1d4ed8' },
+  { username: 'officer', password: 'demo1234', name: '王立业 · 采购经办', role: '起草/发起偏离申请', org: '华晟建设 · 采购部', color: '#1d4ed8' },
+  { username: 'officer2', password: 'demo1234', name: '张敏 · 第二采购经办', role: '交接后换申请人', org: '华晟建设 · 采购部', color: '#2563eb' },
   { username: 'legal', password: 'demo1234', name: '李慎言 · 法务', role: '内部风险私域', org: '华晟建设 · 法务部', color: '#6d28d9' },
-  { username: 'approver', password: 'demo1234', name: '赵宏图 · 业务批准人', role: '批准后才发正式稿', org: '华晟建设 · 工程管理中心', color: '#15803d' },
+  { username: 'approver', password: 'demo1234', name: '赵宏图 · 业务批准人', role: '通用稿批准/定稿', org: '华晟建设 · 工程管理中心', color: '#15803d' },
+  { username: 'admin', password: 'demo1234', name: '周正纲 · 制度管理员', role: '公司立场/岗位代理', org: '华晟建设 · 风控与制度管理', color: '#0f766e' },
+  { username: 'cfo', password: 'demo1234', name: '钱守正 · 财务总监', role: '预付款例外审批岗', org: '华晟建设 · 财务部', color: '#b45309' },
+  { username: 'cfo_deputy', password: 'demo1234', name: '孙敏 · 财务副总监', role: 'CFO 岗位代理(有限范围)', org: '华晟建设 · 财务部', color: '#ca8a04' },
+  { username: 'liability_head', password: 'demo1234', name: '沈明法 · 法务总监', role: '责任上限例外审批岗', org: '华晟建设 · 法务部', color: '#be185d' },
+  { username: 'quality_head', password: 'demo1234', name: '石坚 · 质量/工程总监', role: '保修期限例外审批岗', org: '华晟建设 · 工程管理中心', color: '#0e7490' },
   { username: 'counterparty', password: 'demo1234', name: '陈慕白 · 对方模拟', role: '收件/回稿/接受/拒绝', org: '宏基建设集团（本地模拟端）', color: '#b45309' },
 ]
 
@@ -40,8 +46,9 @@ export default function Login() {
           <ul>
             <li>100 条 × 100 字规模语料，五轮每轮改两条，双路真实生成与回读核验</li>
             <li>插条不改旧身份；删定义留悬空即阻断；差异与受影响引用同屏呈现</li>
-            <li>法务备注仅存内部私域，外部接口与文书包绝不携带</li>
-            <li>双方接受绑定同一哈希的完整可读稿；改字/变量即另开协商</li>
+            <li>公司立场三红线（预付≤30%、责任≤1倍、保修≤12月）与分岗偏离批准、依赖绑定范围</li>
+            <li>法务备注与内部最高让步仅存内部私域，外部接口与文书包绝不携带</li>
+            <li>双方接受绑定同一哈希的完整可读稿；接受后发现依赖算错即停定稿开更正</li>
             <li>全部条款为虚构商业约定，不推断法律效力，不调用电子签</li>
           </ul>
           <div style={{ marginTop: 18, fontSize: 12, opacity: .8 }}>
@@ -50,8 +57,8 @@ export default function Login() {
         </div>
         <div className="login-side">
           <h2>选择本地模拟账号进入</h2>
-          <div className="sub">四个角色均为本地演示账号，密码统一 <code className="mono">demo1234</code>；也可使用下方表单登录。</div>
-          <div className="role-grid">
+          <div className="sub">十个账号覆盖经办、法务、通用批准、制度管理员、三个偏离审批岗位与岗位代理、对方端；密码统一 <code className="mono">demo1234</code>；也可使用下方表单登录。</div>
+          <div className="role-grid login-account-grid">
             {DEMO_ACCOUNTS.map((a) => (
               <button key={a.username} className="role-card" disabled={busy !== null}
                 onClick={() => { setUsername(a.username); setPassword(a.password); void doLogin(a.username, a.password) }}>
@@ -79,7 +86,7 @@ export default function Login() {
             </Button>
           </form>
           <div className="login-foot">
-            验证方式：登录后进入「演示与自检」一键运行 64 项检查；<br />
+            验证方式：登录后进入「演示与自检」一键运行 133 项检查（含偏离治理 69 项）；<br />
             或运行 <code className="mono">python scripts/verify_http.py</code> 做 HTTP 端到端验证。
             <div style={{ marginTop: 6 }}>
               <button className="btn-link" onClick={() => api.health().then(() => toast('后端连接正常', 'success')).catch((e) => toast(e.message, 'error'))}>

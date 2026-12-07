@@ -132,4 +132,29 @@ export const api = {
   demoReset: () => request('POST', '/api/demo/reset', {}),
   demoVerify: () => request<any>('POST', '/api/demo/verify', {}),
   demoScenario: (name: string) => request<any>('POST', `/api/demo/scenario/${name}`, {}),
+
+  // ---- 偏离治理：公司立场 / 岗位代理 / 风险核对 / 申请 / 分岗批准 / 外发门禁 / 更正 ----
+  policyPositions: () => request<any>('GET', '/api/policy/positions'),
+  updatePolicyPosition: (riskKey: string, body: any) =>
+    request<any>('PUT', `/api/policy/positions/${riskKey}`, body),
+  createDelegation: (body: any) => request<any>('POST', '/api/policy/delegations', body),
+  revokeDelegation: (did: string) => request<any>('POST', `/api/policy/delegations/${did}/revoke`, {}),
+  deviationOverview: (cid: string) => request<any>('GET', `/api/contracts/${cid}/deviation/overview`),
+  deviationRiskCheck: (cid: string) => request<any>('POST', `/api/contracts/${cid}/deviation/risk-check`, {}),
+  deviationOutgoingCheck: (cid: string) => request<any>('POST', `/api/contracts/${cid}/deviation/outgoing-check`, {}),
+  deviationRecheck: (cid: string) => request<any>('POST', `/api/contracts/${cid}/deviation/recheck`, {}),
+  createDeviationRequest: (cid: string, body: any) =>
+    request<any>('POST', `/api/contracts/${cid}/deviation/requests`, body),
+  withdrawDeviationRequest: (rid: string) =>
+    request<any>('POST', `/api/deviation/requests/${rid}/withdraw`, {}),
+  decideDeviationRequest: (rid: string, body: any) =>
+    request<any>('POST', `/api/deviation/requests/${rid}/decide`, body),
+  revokeDeviationApproval: (aid: string, reason: string) =>
+    request<any>('POST', `/api/deviation/approvals/${aid}/revoke`, { reason }),
+  packageDeviationTrace: (pid: string) =>
+    request<any>('GET', `/api/packages/${pid}/deviation-trace`),
+  openCorrection: (cid: string, body: any) =>
+    request<any>('POST', `/api/contracts/${cid}/corrections`, body),
+  closeCorrection: (caseId: string, resolution = '') =>
+    request<any>('POST', `/api/corrections/${caseId}/close`, { resolution }),
 }

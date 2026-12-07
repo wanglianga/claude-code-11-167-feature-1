@@ -117,6 +117,80 @@ def main() -> int:
                        account="acc_counter", raw=True)
         check("对方下载原始包为 200 且无泄露", st == 200 and MARKER not in raw, f"status={st}")
 
+    print("\n== 偏离治理 HTTP 验证（公司立场/三岗批准/依赖门禁/撤销/伪造绕过） ==")
+    for username in ("admin", "cfo", "cfo_deputy", "liability_head", "quality_head", "officer2"):
+        st, r = call("POST", "/api/auth/login", body={"username": username, "password": "demo1234"})
+        check(f"新岗位账号登录 {username}", st == 200 and bool(r.get("account", {}).get("role")),
+              f"status={st} role={r.get('account', {}).get('role')}")
+
+    st, pol = call("GET", "/api/policy/positions", account="acc_officer")
+    positions = {p["risk_key"]: p for p in pol.get("positions", [])} if st == 200 else {}
+    check("公司立场接口 200 且三条红线为 30%/1倍/12月",
+          st == 200 and len(positions) == 3
+          and positions.get("advance_ratio", {}).get("limit") == 0.3
+          and positions.get("liability_multiple", {}).get("limit") == 1.0
+          and positions.get("warranty_months", {}).get("limit") == 12.0,
+          f"status={st} limits={ {k: v.get('limit') for k, v in positions.items()} }")
+    st, r = call("GET", "/api/policy/positions", account="acc_counter")
+    check("对方账号访问公司立场接口被 403", st == 403 and r.get("error", {}).get("code") == "FORBIDDEN_ROLE",
+          f"status={st}")
+    st, r = call("POST", "/api/policy/delegations", account="acc_counter",
+                 body={"position_id": "pos_cfo", "delegate_account_id": "acc_cfo_deputy",
+                       "risk_keys": ["advance_ratio"], "max_bound": 0.6, "currency_scope": "CNY",
+                       "valid_days": 30, "reason": "counter attempt"})
+    check("对方账号创建岗位代理被 403", st == 403, f"status={st} code={r.get('error', {}).get('code')}")
+
+    dev_scn = next((s for s in rep.get("scenarios", []) if s.get("key") == "deviation_governance"), None)
+    check("自检电池含 deviation_governance 且 69/69 通过",
+          dev_scn is not None and dev_scn.get("ok") is True
+          and sum(1 for c in dev_scn.get("checks", []) if c["ok"]) == 69
+          and len(dev_scn.get("checks", [])) == 69,
+          f"{sum(1 for c in dev_scn.get('checks', []) if c['ok']) if dev_scn else 0}/"
+          f"{len(dev_scn.get('checks', [])) if dev_scn else 0}"
+          + (f" ERROR={dev_scn['error']['message']}" if dev_scn and dev_scn.get("error") else ""))
+
+    st, lst = call("GET", "/api/contracts", account="acc_officer")
+    by_tag = {c.get("demo_tag"): c["id"] for c in lst.get("contracts", [])}
+    gid = by_tag.get("deviation_golden")
+    rid_c = by_tag.get("dev_revoke")
+    check("找到偏离样例合同 deviation_golden 与撤例外合同 dev_revoke", bool(gid) and bool(rid_c),
+          f"golden={gid} revoke={rid_c}")
+
+    if gid:
+        st, ov = call("GET", f"/api/contracts/{gid}/deviation/overview", account="acc_officer")
+        gate = ov.get("gate", {})
+        trace_ap = {t["risk_key"]: (t.get("clearance") or {}).get("approval_id")
+                    for t in gate.get("trace", [])}
+        check("样例主线终态门禁通过且三风险均追到适用批准",
+              st == 200 and gate.get("ok") is True
+              and all(trace_ap.get(k) for k in ("advance_ratio", "liability_multiple", "warranty_months")),
+              f"status={st} ok={gate.get('ok')} approvals={ {k: (v or '')[:12] for k, v in trace_ap.items()} }")
+        st, r = call("GET", f"/api/contracts/{gid}/deviation/overview", account="acc_counter")
+        check("对方账号读取偏离总览被 403（内部审批数据不外泄）",
+              st == 403 and r.get("error", {}).get("code") == "FORBIDDEN_ROLE", f"status={st}")
+
+    if rid_c:
+        st, ov = call("GET", f"/api/contracts/{rid_c}/deviation/overview", account="acc_officer")
+        gate = ov.get("gate", {})
+        rev_block = next((b for b in gate.get("blockers", []) if b.get("risk_key") == "warranty_months"), None)
+        check("撤例外合同实时门禁报 DEVIATION_SCOPE_REVOKED",
+              st == 200 and gate.get("ok") is False and rev_block is not None
+              and rev_block.get("code") == "DEVIATION_SCOPE_REVOKED",
+              f"codes={[b.get('code') for b in gate.get('blockers', [])]}")
+        st, detail = call("GET", f"/api/contracts/{rid_c}", account="acc_officer")
+        rev = detail.get("contract", {}).get("work_revision")
+        st, r = call("POST", f"/api/contracts/{rid_c}/packages", account="acc_officer",
+                     body={"format": "full", "base_revision": rev, "note": "HTTP 伪造状态尝试",
+                           "deviation_approved": True, "client_gate_passed": True,
+                           "skip_deviation_gate": True, "scope_approval_ids": ["forged"]})
+        check("HTTP 伪造前端批准标记发送仍被 403 DEVIATION_GATE_BLOCKED",
+              st == 403 and r.get("error", {}).get("code") == "DEVIATION_GATE_BLOCKED",
+              f"status={st} code={r.get('error', {}).get('code')}")
+        st, ext = call("GET", f"/api/contracts/{rid_c}", account="acc_counter")
+        blob = json.dumps(ext, ensure_ascii=False)
+        check("撤例外内部原因标记不出现在对方合同详情表面",
+              st == 200 and "REVOKE-INTERNAL-MARKER-7Q2" not in blob, f"bytes={len(blob)}")
+
     print("\n== 前端托管检查（若已构建） ==")
     st, html = call("GET", "/", raw=True)
     if st == 200 and "<div id=\"root\"" in html:

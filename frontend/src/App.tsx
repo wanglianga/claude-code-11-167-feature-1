@@ -10,6 +10,8 @@ import Inbox from './pages/Inbox'
 import ComparePage from './pages/Compare'
 import FinalPage from './pages/Final'
 import DemoPage from './pages/Demo'
+import PolicyAdmin from './pages/PolicyAdmin'
+import DeviationPage from './pages/Deviation'
 import { Spinner } from './components/ui'
 
 function TopBar() {
@@ -23,18 +25,19 @@ function TopBar() {
         <span className="brand-logo">🏗️</span>
         <span>
           建设企业合同条款协商平台
-          <small>稳定条款 · 显式引用 · 双规范文书交换 · 本地模拟</small>
+          <small>稳定条款 · 显式引用 · 双规范文书交换 · 偏离分级审批 · 本地模拟</small>
         </span>
       </div>
       <nav className="topnav">
         <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>合同工作台</NavLink>
+        <NavLink to="/policy" className={({ isActive }) => (isActive ? 'active' : '')}>公司立场·偏离管控</NavLink>
         <NavLink to="/demo" className={({ isActive }) => (isActive ? 'active' : '')}>演示与自检</NavLink>
       </nav>
       <div className="account-chip">
         <span className="avatar">{initial}</span>
         <span className="acct-meta">
           <span className="acct-name">{account.display_name}</span>
-          <span className="acct-role">{ROLE_LABEL[account.role]} · {account.username}</span>
+          <span className="acct-role">{ROLE_LABEL[account.role] || account.role} · {account.username}</span>
         </span>
         <button className="icon-btn" title="切换测试账号 / 退出登录" onClick={() => { logout(); nav('/') }}>切换</button>
       </div>
@@ -42,23 +45,34 @@ function TopBar() {
   )
 }
 
+function CounterNotice({ cid }: { cid?: string }) {
+  const navigate = useNavigate()
+  return (
+    <div className="main">
+      <div className="role-notice">
+        <h2>对方模拟账号请使用「对方收件模拟端」</h2>
+        <p className="muted">公司立场、风险事实核对、偏离申请与分岗批准均为我方内部管控数据；
+          内部原因与最高让步不会出现在任何对方可见的文书或接口中。</p>
+        <div style={{ marginTop: 16 }}>
+          <Button onClick={() => navigate(cid ? `/contract/${cid}/inbox` : '/')}>
+            {cid ? '前往对方收件模拟端' : '返回合同列表（对方收件端）'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function InternalOnly({ children }: { children: React.ReactNode }) {
   const { account } = useAuth()
   const { cid } = useParams()
-  const navigate = useNavigate()
-  if (account?.role === 'counterparty') {
-    return (
-      <div className="main">
-        <div className="role-notice">
-          <h2>对方模拟账号请使用「对方收件模拟端」</h2>
-          <p className="muted">起草、法务私域与内部审核是我方（建设企业）工作区；对方账号只能在收件端核验文书、回稿、接受或拒绝。</p>
-          <div style={{ marginTop: 16 }}>
-            <Button onClick={() => navigate(`/contract/${cid}/inbox`)}>前往对方收件模拟端</Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
+  if (account?.role === 'counterparty') return <CounterNotice cid={cid} />
+  return <>{children}</>
+}
+
+function RequireInternal({ children }: { children: React.ReactNode }) {
+  const { account } = useAuth()
+  if (account?.role === 'counterparty') return <CounterNotice />
   return <>{children}</>
 }
 
@@ -71,16 +85,18 @@ export default function App() {
       <TopBar />
       <Routes>
         <Route path="/" element={<Contracts />} />
+        <Route path="/policy" element={<RequireInternal><PolicyAdmin /></RequireInternal>} />
         <Route path="/demo" element={<DemoPage />} />
         <Route path="/contract/:cid/edit" element={<InternalOnly><Editor /></InternalOnly>} />
         <Route path="/contract/:cid/review" element={<InternalOnly><ReviewPage /></InternalOnly>} />
+        <Route path="/contract/:cid/deviation" element={<InternalOnly><DeviationPage /></InternalOnly>} />
         <Route path="/contract/:cid/inbox" element={<Inbox />} />
         <Route path="/contract/:cid/compare" element={<ComparePage />} />
         <Route path="/contract/:cid/final" element={<FinalPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <div className="footer-note">
-        本平台为课程/评测用本地模拟系统：合同条款与商业约定均为虚构，不推断真实法律效力，不调用电子签服务；
+        本平台为课程/评测用本地模拟系统：合同条款、公司立场与审批安排均为虚构，不推断真实法律效力，不调用电子签服务；
         数据保存在本机 SQLite。
       </div>
     </div>

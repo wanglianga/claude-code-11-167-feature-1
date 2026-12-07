@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import services as S
+from . import deviation_service as D
 from .db import ACCOUNTS_SEED, PROJECT_ROOT, init_db
 from .verifier import run_one, run_verification
 
@@ -322,6 +323,91 @@ def finalize(cid: str, x_account_id: str | None = Header(default=None)) -> dict[
 @app.get("/api/contracts/{cid}/acceptances")
 def acceptances(cid: str, x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
     return {"acceptances": S.list_acceptances(_actor(x_account_id), cid)}
+
+
+# --------------------------------------------------------------------------- #
+# 偏离治理：公司立场 / 岗位代理 / 风险核对 / 偏离申请 / 分岗批准 / 外发门禁 / 更正
+# 全部为我方内部接口；对方账号调用由服务层 403 拒绝，内部理由与最高让步不进外部面。
+# --------------------------------------------------------------------------- #
+@app.get("/api/policy/positions")
+def policy_positions(x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.list_policy(_actor(x_account_id))
+
+
+@app.put("/api/policy/positions/{risk_key}")
+def update_policy_position(risk_key: str, body: dict[str, Any],
+                           x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.update_policy(_actor(x_account_id), risk_key, body or {})
+
+
+@app.post("/api/policy/delegations")
+def create_delegation(body: dict[str, Any], x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.create_delegation(_actor(x_account_id), body or {})
+
+
+@app.post("/api/policy/delegations/{did}/revoke")
+def revoke_delegation(did: str, x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.revoke_delegation(_actor(x_account_id), did)
+
+
+@app.get("/api/contracts/{cid}/deviation/overview")
+def deviation_overview(cid: str, x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.overview(_actor(x_account_id), cid)
+
+
+@app.post("/api/contracts/{cid}/deviation/risk-check")
+def deviation_risk_check(cid: str, x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.run_risk_check(_actor(x_account_id), cid)
+
+
+@app.post("/api/contracts/{cid}/deviation/outgoing-check")
+def deviation_outgoing_check(cid: str, x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.outgoing_check(_actor(x_account_id), cid)
+
+
+@app.post("/api/contracts/{cid}/deviation/recheck")
+def deviation_recheck(cid: str, x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.dependency_recheck(_actor(x_account_id), cid)
+
+
+@app.post("/api/contracts/{cid}/deviation/requests")
+def create_deviation_request(cid: str, body: dict[str, Any],
+                             x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.create_request(_actor(x_account_id), cid, body or {})
+
+
+@app.post("/api/deviation/requests/{rid}/withdraw")
+def withdraw_deviation_request(rid: str, x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.withdraw_request(_actor(x_account_id), rid)
+
+
+@app.post("/api/deviation/requests/{rid}/decide")
+def decide_deviation_request(rid: str, body: dict[str, Any],
+                             x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.decide_request(_actor(x_account_id), rid, body or {})
+
+
+@app.post("/api/deviation/approvals/{aid}/revoke")
+def revoke_deviation_approval(aid: str, body: dict[str, Any] | None = None,
+                              x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.revoke_approval(_actor(x_account_id), aid, body or {})
+
+
+@app.get("/api/packages/{pid}/deviation-trace")
+def package_deviation_trace(pid: str, x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.package_trace(_actor(x_account_id), pid)
+
+
+@app.post("/api/contracts/{cid}/corrections")
+def open_correction(cid: str, body: dict[str, Any],
+                    x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.open_correction(_actor(x_account_id), cid, body or {})
+
+
+@app.post("/api/corrections/{case_id}/close")
+def close_correction(case_id: str, body: dict[str, Any] | None = None,
+                     x_account_id: str | None = Header(default=None)) -> dict[str, Any]:
+    return D.close_correction(_actor(x_account_id), case_id, body or {})
 
 
 # --------------------------------------------------------------------------- #

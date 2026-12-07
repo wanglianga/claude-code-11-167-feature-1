@@ -379,3 +379,77 @@ textarea { resize: vertical; line-height: 1.7; }
   .topnav { display: none; }
   .document-view { padding: 22px 18px; }
 }
+
+/* ================= 偏离治理（公司立场 / 风险 / 申请 / 批准 / 外发门禁） ================= */
+.login-account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1500px) { .login-account-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.policy-hero { background: linear-gradient(135deg, #f8fafc, #eef4ff); border-color: #cdddfb; }
+.policy-hero-title { font-size: 16px; font-weight: 800; color: var(--brand-dark); margin-bottom: 12px; }
+.policy-hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.policy-hero-grid > div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.policy-hero-grid em { font-style: normal; color: var(--red); font-weight: 800; font-size: 18px; }
+.policy-position-card { display: flex; flex-direction: column; }
+.policy-internal-note { color: var(--amber); font-size: 12px; }
+
+.dev-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; }
+.dev-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 720px; }
+.dev-table th { text-align: left; background: #f8fafc; color: var(--ink-2); font-weight: 700; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dev-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dev-table tr:last-child td { border-bottom: none; }
+.dev-table tr.row-revoked { opacity: .62; }
+.dev-table tr.row-blocked { background: var(--red-soft); }
+
+.checkbox-row { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.checkbox-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+
+.risk-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .risk-cards { grid-template-columns: 1fr; } }
+.risk-fact-card { padding: 14px; border-top: 4px solid var(--line-strong); display: flex; flex-direction: column; gap: 6px; }
+.risk-fact-card.risk-exceed { border-top-color: var(--red); }
+.risk-fact-card.risk-compliant { border-top-color: var(--green); }
+.risk-fact-card.risk-conflict { border-top-color: var(--red); background: #fffafa; }
+.risk-fact-card.risk-unverifiable_currency, .risk-fact-card.risk-pending_supplement { border-top-color: var(--amber); }
+.risk-fact-card.risk-missing { border-top-color: var(--ink-3); }
+.risk-metric-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0; }
+.risk-metric-value { font-size: 20px; font-weight: 800; color: var(--ink); }
+.dev-blocker { background: var(--red-soft); border: 1px solid #f3c6c6; color: var(--red); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.7; }
+.dev-blocker .problem-list { margin: 6px 0 0; }
+
+.dep-details { margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 12.5px; }
+.dep-details summary { cursor: pointer; color: var(--ink-2); user-select: none; }
+.fp-short { margin-left: 8px; color: var(--ink-3); font-size: 11px; }
+.dep-grid { margin-top: 8px; }
+.dep-label { font-weight: 700; color: var(--ink-2); font-size: 12px; margin-bottom: 4px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px; font-size: 11.5px; border: 1px solid var(--line); background: #f8fafc; color: var(--ink-2); }
+.chip-var { background: var(--brand-soft); border-color: #cdddfb; color: var(--brand-dark); }
+.chip-clause { background: var(--purple-soft); border-color: #ddd0fb; color: var(--purple); }
+.chip-ref { background: var(--cyan-soft); border-color: #bfe3ec; color: var(--cyan); }
+.chip code { font-size: 10.5px; opacity: .75; }
+
+.workload-card { background: linear-gradient(135deg, #fff, #f6f9ff); }
+.workload-grid { display: grid; grid-template-columns: 1fr 40px 1fr 150px; gap: 12px; align-items: stretch; margin-top: 10px; }
+@media (max-width: 1000px) { .workload-grid { grid-template-columns: 1fr; } .workload-arrow { text-align: center; transform: rotate(90deg); } }
+.workload-box { border-radius: 10px; padding: 14px; border: 1px solid var(--line); }
+.workload-counter { background: #f8fafc; }
+.workload-actual { background: var(--green-soft); border-color: #c4e8cf; }
+.workload-name { font-weight: 700; font-size: 13px; color: var(--ink-2); }
+.workload-min { font-size: 30px; font-weight: 800; color: var(--brand); margin: 4px 0; }
+.workload-actual .workload-min { color: var(--green); }
+.workload-min small { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.workload-arrow { display: grid; place-items: center; font-size: 22px; color: var(--ink-3); }
+.workload-saved { display: grid; place-content: center; text-align: center; background: var(--brand-soft); border: 1px solid #cdddfb; border-radius: 10px; font-size: 13px; color: var(--brand-dark); }
+.workload-saved b { font-size: 26px; }
+
+.request-card .approval-box { margin-top: 10px; border: 1px solid #c4e8cf; background: var(--green-soft); border-radius: 10px; padding: 10px 12px; }
+.request-card .approval-box.approval-revoked { border-color: #f3c6c6; background: var(--red-soft); }
+.scope-box { margin-top: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; display: grid; gap: 4px; font-size: 13px; }
+.approve-work-card { margin-bottom: 12px; border-left: 4px solid var(--brand); }
+
+.trace-list { margin-top: 10px; display: grid; gap: 6px; }
+.trace-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; background: #f8fafc; border-radius: 8px; padding: 6px 10px; }
+.correction-open { border-left: 4px solid var(--amber); background: #fffdf8; }
+.deviation-error-panel { border: 1px solid #f3c6c6; background: var(--red-soft); border-radius: 10px; padding: 12px; }
+.deviation-error-title { font-weight: 800; color: var(--red); margin-bottom: 6px; }
+

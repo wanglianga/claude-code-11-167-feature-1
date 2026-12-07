@@ -14,6 +14,7 @@ const SCENARIO_META: { key: string; title: string; desc: string; contractPath?: 
   { key: 'leak_check', title: '演示5 内部备注泄露尝试', desc: '写入含 LEAK-MARKER 的法务私域备注；以对方账号扫描合同详情、列表、全部包载荷、原始包行、快照行与时间线，零命中；越权写法务/改条款/批准均 403。' },
   { key: 'accept_then_change', title: '演示6 同稿接受→一方再改→重置→还原→再定稿', desc: '双方接受同一 H1 进入待定稿；下载不产生接受；旧接受可还原 15 日旧稿；对方改变量后状态退回协商、旧接受被取代但事实保留；重新收敛后定稿并绑定新接受。' },
   { key: 'withdraw_exit', title: '补充 撤回与退出', desc: '未齐接受可撤回提案，已发送事实与对方回应保留，已撤回包不能被应用；任一方可退出，合同 terminated 后写操作被冻结。' },
+  { key: 'deviation_governance', title: '本题 偏离治理：公司立场·三风险分岗批准·依赖绑定外发门禁（69 项）', desc: '样例总价100万/责任100万/预付30%/保修18月三岗窄批；仅改联系人→3分钟依赖复核沿原批（全审反事实3×10=30）；总价改50万责任100万→2倍阻断并重新取得责任例外，旧保修批准不替责任放行。覆盖同金额不同币种、月数改单位、正文与变量冲突、引用责任定义变化、审批后换申请人、外发瞬间撤例外、伪造状态发送被拒、接受后依赖算错停定稿开更正、批准不可跨合同拼接。' },
 ]
 
 export default function DemoPage() {
@@ -58,11 +59,11 @@ export default function DemoPage() {
         </div>
         <div className="page-actions">
           <Button variant="secondary" onClick={() => nav('/')}>返回工作台</Button>
-          <Button onClick={runAll} disabled={running}>{running ? '正在执行 64 项检查…' : '🚀 运行全部自检（64 项）'}</Button>
+          <Button onClick={runAll} disabled={running}>{running ? '正在执行全部检查…' : '🚀 运行全部自检（133 项 · 9 场景）'}</Button>
         </div>
       </div>
 
-      {running && <div className="card card-pad"><Spinner label="正在运行双路规模计量与八个场景（约数秒）…" /></div>}
+      {running && <div className="card card-pad"><Spinner label="正在运行双路规模计量与九个场景（含偏离治理 69 项，约数秒）…" /></div>}
 
       {report && (
         <>
@@ -143,9 +144,9 @@ export default function DemoPage() {
       <div className="card card-pad mt-16">
         <div className="card-title">命令行验证</div>
         <p style={{ fontSize: 13, lineHeight: 1.9, color: 'var(--ink-2)' }}>
-          后端进程内电池：<code className="mono">cd backend &amp;&amp; .venv/bin/python -m app.verifier</code>（当前应为 64/64）<br />
-          HTTP 端到端（含真实外部视角泄露扫描）：先启动 <code className="mono">.venv/bin/uvicorn app.main:app --port 8000</code>，再运行
-          <code className="mono"> python scripts/verify_http.py</code>（当前 25/25）。<br />
+          后端进程内电池：<code className="mono">cd backend &amp;&amp; .venv/bin/python -m app.verifier</code>（当前应为 133/133，9 场景）<br />
+          HTTP 端到端（含真实外部视角泄露扫描与偏离门禁 HTTP 验证）：先启动 <code className="mono">.venv/bin/uvicorn app.main:app --port 8000</code>，再运行
+          <code className="mono"> /opt/python-3.12/bin/python3 scripts/verify_http.py</code>。<br />
           Docker 一键：<code className="mono">docker compose up --build</code>，访问 http://localhost:8000 。
         </p>
       </div>

@@ -426,9 +426,19 @@ def reset_demo_data() -> dict[str, int]:
                                ("snapshots", "contract_id"), ("packages", "contract_id"),
                                ("acceptances", "contract_id"), ("rejections", "contract_id"),
                                ("facts", "contract_id"), ("inbox_state", "contract_id"),
-                               ("final_contracts", "contract_id")):
+                               ("final_contracts", "contract_id"),
+                               ("risk_check_runs", "contract_id"),
+                               ("deviation_requests", "contract_id"),
+                               ("deviation_approvals", "contract_id"),
+                               ("expert_tasks", "contract_id"),
+                               ("correction_cases", "contract_id")):
                 conn.execute(f"DELETE FROM {table} WHERE {col}=?", (cid,))
             conn.execute("DELETE FROM contracts WHERE id=?", (cid,))
+        # 岗位代理与策略审计是偏离演示的全局过程数据，重置演示时一并清空（立场默认值恢复）
+        conn.execute("DELETE FROM position_delegations")
+        conn.execute("DELETE FROM policy_audit")
+        from . import deviation_service as D
+        D.reset_policy(conn)
         conn.commit()
         return {"deleted_contracts": len(ids)}
     finally:
@@ -923,6 +933,20 @@ def issue_package(actor: dict[str, Any], cid: str, body: dict[str, Any]) -> dict
                            "请依次完成：经办提交审核 → 法务记录风险 → 业务批准人批准。",
                            details={"work_revision": c["work_revision"], "work_hash": P.doc_hash(doc)[:12]})
 
+        # 偏离治理外发门禁（依赖绑定范围）：三风险事实核对 + 分岗批准范围匹配。
+        # 服务端在同一事务内实时核验，前端任何状态/标记都不能绕过。
+        from . import deviation_service as D
+        gate_report = D.issue_gate(conn, cid, doc)
+        if not gate_report["ok"]:
+            raise ApiError(403, "DEVIATION_GATE_BLOCKED",
+                           "偏离管控外发门禁未通过：存在超过公司立场但无适用分岗批准的风险，"
+                           "或风险事实冲突/待补/依赖已变化/例外已撤销。请在「偏离管控」页完成核对、"
+                           "偏离申请与对应岗位批准后再发送。",
+                           details={"blockers": gate_report["blockers"],
+                                    "trace": gate_report["trace"],
+                                    "workload": gate_report.get("workload")})
+        deviation_trace = json.dumps(gate_report["trace"], ensure_ascii=False)
+
         round_no = int(conn.execute(
             "SELECT COALESCE(MAX(round_no),0)+1 r FROM packages WHERE contract_id=?", (cid,)).fetchone()["r"])
         pid = new_id("pkg")
@@ -957,12 +981,12 @@ def issue_package(actor: dict[str, Any], cid: str, body: dict[str, Any]) -> dict
         phash = P.payload_hash(pkg)
         conn.execute(
             "INSERT INTO packages(id,contract_id,direction,sender_side,recipient_side,format,round_no,"
-            "spec_version,payload_json,payload_hash,baseline_hash,result_hash,status,summary,created_at) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "spec_version,payload_json,payload_hash,baseline_hash,result_hash,status,summary,created_at,"
+            "deviation_trace_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (pid, cid, "outbound", "A", "B", fmt, round_no, P.SPEC_VERSION, payload_json, phash,
              pkg.get("baseline", {}).get("content_hash") if fmt == "delta" else pkg["document_hash"],
              pkg.get("result_hash") if fmt == "delta" else pkg["document_hash"],
-             "sent", summary, ts))
+             "sent", summary, ts, deviation_trace))
         snap = _insert_snapshot(
             conn, cid, side="A", author_id=actor["id"],
             kind="outbound_delta" if fmt == "delta" else "outbound_full", doc=doc, fmt=fmt,
@@ -979,6 +1003,11 @@ def issue_package(actor: dict[str, Any], cid: str, body: dict[str, Any]) -> dict
                          "ops_text_chars": pkg.get("ops_text_chars"),
                          "payload_chars": P.package_payload_chars(pkg),
                          "hash": (pkg.get("result_hash") or pkg["document_hash"])[:12]}, created_at=ts)
+        add_fact(conn, cid, "deviation_gate_passed", account_id=actor["id"], side="A",
+                 detail={"package_id": pid,
+                         "trace": [{"risk_key": t["risk_key"], "basis": (t.get("clearance") or {}).get("basis"),
+                                    "approval_id": (t.get("clearance") or {}).get("approval_id")}
+                                   for t in gate_report["trace"]]}, created_at=ts)
         conn.commit()
     except Exception:
         conn.rollback()
@@ -986,6 +1015,7 @@ def issue_package(actor: dict[str, Any], cid: str, body: dict[str, Any]) -> dict
     finally:
         conn.close()
     return {"package": _package_brief_from_id(pid), "snapshot_id": snap["id"],
+            "deviation_trace": gate_report["trace"],
             "stats": {"payload_chars": P.package_payload_chars(pkg),
                       "clause_text_chars": pkg.get("clause_text_chars"),
                       "ops_text_chars": pkg.get("ops_text_chars"), "round_no": round_no}}
@@ -1537,6 +1567,9 @@ def finalize_contract(actor: dict[str, Any], cid: str) -> dict[str, Any]:
         rd = _readiness(conn, cid)
         if not rd["ready"]:
             raise ApiError(409, "NOT_READY", "双方尚未就同一完整稿齐备接受，不能定稿", details=rd)
+        # 双方接受后发现依赖算错并开启更正协商时：保留已发稿/接受事实，停止定稿
+        from . import deviation_service as D
+        D.assert_no_open_correction(conn, cid)
         snap = conn.execute("SELECT * FROM snapshots WHERE id=?", (rd["latest_snapshot_id"],)).fetchone()
         ts = now_iso()
         fid = new_id("final")

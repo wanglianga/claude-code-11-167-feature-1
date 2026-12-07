@@ -115,6 +115,7 @@ export default function Contracts() {
               <div className="cc-actions" onClick={(e) => e.stopPropagation()}>
                 {!isCounter && <Button size="sm" variant="secondary" onClick={() => nav(`/contract/${c.id}/edit`)}>条款编辑</Button>}
                 {!isCounter && <Button size="sm" variant="secondary" onClick={() => nav(`/contract/${c.id}/review`)}>内部审核</Button>}
+                {!isCounter && <Button size="sm" variant="primary" onClick={() => nav(`/contract/${c.id}/deviation`)}>🛡️ 偏离管控</Button>}
                 <Button size="sm" variant={isCounter ? 'primary' : 'secondary'} onClick={() => nav(`/contract/${c.id}/inbox`)}>
                   {isCounter ? '对方收件端' : '回稿收件'}
                 </Button>
@@ -136,7 +137,7 @@ export default function Contracts() {
           <span className="field-label">合同模板</span>
           <div className="role-grid" style={{ gridTemplateColumns: '1fr' }}>
             {([
-              ['story', '示范故事合同（8 条 · 含交付日定义/违约期限联动/引用与变量）', '推荐用于演示“偷换定义”“删定义”'],
+              ['story', '示范故事合同（12 条 · 含交付日定义联动 + 预付/责任/保修三风险锚点）', '推荐用于演示“偷换定义”“删定义”与偏离门禁'],
               ['scale100', '百条规模合同（100 条 × 100 字）', '用于双路字数与包体积核验'],
               ['blank', '空白合同', '从 0 起草，自行添加稳定条款'],
             ] as const).map(([key, label, hint]) => (
